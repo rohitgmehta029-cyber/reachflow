@@ -15,7 +15,7 @@ func newServer() http.Handler {
 }
 
 func TestPlanGETDefersQuietHours(t *testing.T) {
-	// 20:30 in New York: first nudge due 21:30, inside quiet hours.
+	// 20:30 in New York: first reminder due 21:30, inside quiet hours.
 	rr := httptest.NewRecorder()
 	newServer().ServeHTTP(rr, httptest.NewRequest("GET",
 		"/v1/plan?time_zone=America/New_York&entered_at=2026-03-02T20:30:00-05:00", nil))
@@ -31,13 +31,13 @@ func TestPlanGETDefersQuietHours(t *testing.T) {
 	}
 	first := resp.Steps[0]
 	if !first.Deferred || !strings.Contains(first.LocalSendAt, "09:00") {
-		t.Fatalf("first nudge should move to 09:00 local, got %+v", first)
+		t.Fatalf("first reminder should move to 09:00 local, got %+v", first)
 	}
 }
 
 func TestPlanPOSTCustomPolicyAndErrors(t *testing.T) {
 	body := `{"time_zone":"Asia/Kolkata","entered_at":"2026-03-02T10:00:00+05:30",
-	  "policy":{"first_delay":0,"interval":3600000000000,"max_nudges":2,"max_send_attempts":2,
+	  "policy":{"first_delay":0,"interval":3600000000000,"max_reminders":2,"max_send_attempts":2,
 	  "channels":["sms"],"quiet_start":0,"quiet_end":0}}`
 	rr := httptest.NewRecorder()
 	newServer().ServeHTTP(rr, httptest.NewRequest("POST", "/v1/plan", strings.NewReader(body)))
@@ -56,7 +56,7 @@ func TestPlanPOSTCustomPolicyAndErrors(t *testing.T) {
 	}{
 		"bad tz":      {"GET", "/v1/plan?time_zone=Mars/Base", "", 400},
 		"bad time":    {"GET", "/v1/plan?entered_at=yesterday", "", 400},
-		"bad policy":  {"POST", "/v1/plan", `{"policy":{"max_nudges":0}}`, 422},
+		"bad policy":  {"POST", "/v1/plan", `{"policy":{"max_reminders":0}}`, 422},
 		"unknown key": {"POST", "/v1/plan", `{"surprise":1}`, 400},
 	} {
 		rr := httptest.NewRecorder()

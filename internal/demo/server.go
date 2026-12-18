@@ -1,6 +1,6 @@
 // Package demo serves the scheduling rules over HTTP so the project can run
 // on a free host with no Temporal or Kafka. It answers "if a user entered
-// this stage now, when would each nudge go out, and on which channel?"
+// this task now, when would each reminder go out, and on which channel?"
 package demo
 
 import (
@@ -8,27 +8,27 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/nudge"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/reminder"
 )
 
 // PlanRequest is the body of POST /v1/plan. Zero fields take defaults.
 type PlanRequest struct {
-	EnteredAt time.Time     `json:"entered_at"`
-	TimeZone  string        `json:"time_zone"`
-	Policy    *nudge.Policy `json:"policy,omitempty"`
+	EnteredAt time.Time        `json:"entered_at"`
+	TimeZone  string           `json:"time_zone"`
+	Policy    *reminder.Policy `json:"policy,omitempty"`
 }
 
-// PlanResponse lists the nudges in UTC and in the user's local time.
+// PlanResponse lists the reminders in UTC and in the user's local time.
 type PlanResponse struct {
-	EnteredAt time.Time    `json:"entered_at"`
-	TimeZone  string       `json:"time_zone"`
-	Policy    nudge.Policy `json:"policy"`
-	Steps     []LocalStep  `json:"steps"`
+	EnteredAt time.Time       `json:"entered_at"`
+	TimeZone  string          `json:"time_zone"`
+	Policy    reminder.Policy `json:"policy"`
+	Steps     []LocalStep     `json:"steps"`
 }
 
-// LocalStep is a nudge.Step with the send time shown in local time.
+// LocalStep is a reminder.Step with the send time shown in local time.
 type LocalStep struct {
-	nudge.Step
+	reminder.Step
 	LocalSendAt string `json:"local_send_at"`
 }
 
@@ -52,15 +52,15 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"service": "event-nudge-orchestrator (demo mode)",
+		"service": "reachflow (demo mode)",
 		"source":  s.Source,
-		"about":   "Kafka stage events start Temporal workflows that nudge users over email, SMS and WhatsApp with quiet hours, retry caps, priority and cancellation. This hosted demo runs only the scheduling rules; the full system runs locally with docker compose.",
+		"about":   "Kafka task events start Temporal workflows that reminder users over email, SMS and WhatsApp with quiet hours, retry caps, priority and cancellation. This hosted demo runs only the scheduling rules; the full system runs locally with docker compose.",
 		"try": []string{
 			"GET /v1/plan?time_zone=Asia/Kolkata",
 			"GET /v1/plan?time_zone=America/New_York&entered_at=2026-03-02T20:30:00-05:00",
 			"POST /v1/plan with {\"time_zone\":\"Europe/London\",\"policy\":{...}}",
 		},
-		"default_policy": nudge.DefaultPolicy(),
+		"default_policy": reminder.DefaultPolicy(),
 	})
 }
 
@@ -100,7 +100,7 @@ func (s *Server) respond(w http.ResponseWriter, req PlanRequest) {
 	if req.EnteredAt.IsZero() {
 		req.EnteredAt = s.Now().UTC().Truncate(time.Minute)
 	}
-	policy := nudge.DefaultPolicy()
+	policy := reminder.DefaultPolicy()
 	if req.Policy != nil {
 		policy = *req.Policy
 	}
@@ -109,7 +109,7 @@ func (s *Server) respond(w http.ResponseWriter, req PlanRequest) {
 		return
 	}
 	resp := PlanResponse{EnteredAt: req.EnteredAt, TimeZone: req.TimeZone, Policy: policy}
-	for _, st := range nudge.Plan(policy, req.EnteredAt, loc) {
+	for _, st := range reminder.Plan(policy, req.EnteredAt, loc) {
 		resp.Steps = append(resp.Steps, LocalStep{
 			Step:        st,
 			LocalSendAt: st.SendAt.In(loc).Format("Mon 2 Jan 15:04 MST"),

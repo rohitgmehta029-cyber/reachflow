@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/nudge"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/reminder"
 )
 
 type captured struct {
@@ -31,7 +31,7 @@ func server(t *testing.T, status int) (*httptest.Server, *captured) {
 	return srv, c
 }
 
-var msg = Message{IdempotencyKey: "nudge/j/s/u#0", UserID: "u", To: "+919800000000", Body: "Finish your profile"}
+var msg = Message{IdempotencyKey: "reminder/j/s/u#0", UserID: "u", To: "+919800000000", Body: "Finish your profile"}
 
 func TestSendGridRequest(t *testing.T) {
 	srv, c := server(t, http.StatusAccepted)
@@ -50,8 +50,8 @@ func TestSendGridRequest(t *testing.T) {
 	if p["to"].([]any)[0].(map[string]any)["email"] != "user@example.com" {
 		t.Fatalf("recipient missing: %s", c.body)
 	}
-	if p["custom_args"].(map[string]any)["nudge_key"] != m.IdempotencyKey {
-		t.Fatalf("nudge key missing: %s", c.body)
+	if p["custom_args"].(map[string]any)["reminder_key"] != m.IdempotencyKey {
+		t.Fatalf("reminder key missing: %s", c.body)
 	}
 }
 
@@ -75,7 +75,7 @@ func TestTwilioRequest(t *testing.T) {
 
 func TestInteraktRequest(t *testing.T) {
 	srv, c := server(t, http.StatusCreated)
-	s := &Interakt{APIKey: "base64key", Template: "nudge_v1", BaseURL: srv.URL}
+	s := &Interakt{APIKey: "base64key", Template: "reminder_v1", BaseURL: srv.URL}
 	if err := s.Send(context.Background(), msg); err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestInteraktRequest(t *testing.T) {
 		t.Fatalf("body %s", c.body)
 	}
 	tpl := body["template"].(map[string]any)
-	if tpl["name"] != "nudge_v1" || tpl["bodyValues"].([]any)[0] != msg.Body {
+	if tpl["name"] != "reminder_v1" || tpl["bodyValues"].([]any)[0] != msg.Body {
 		t.Fatalf("template %v", tpl)
 	}
 }
@@ -147,10 +147,10 @@ func TestFromEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := r[nudge.Email].(*SendGrid); !ok {
-		t.Errorf("email should use SendGrid, got %T", r[nudge.Email])
+	if _, ok := r[reminder.Email].(*SendGrid); !ok {
+		t.Errorf("email should use SendGrid, got %T", r[reminder.Email])
 	}
-	for _, ch := range []nudge.Channel{nudge.SMS, nudge.WhatsApp, nudge.Voice} {
+	for _, ch := range []reminder.Channel{reminder.SMS, reminder.WhatsApp, reminder.Voice} {
 		if _, ok := r[ch].(*Fake); !ok {
 			t.Errorf("%s should use the mock, got %T", ch, r[ch])
 		}

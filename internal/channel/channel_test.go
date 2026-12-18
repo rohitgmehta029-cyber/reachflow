@@ -5,13 +5,13 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/nudge"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/reminder"
 )
 
 func TestFakeRetriesAndDedupe(t *testing.T) {
-	f := NewFake(nudge.SMS, nil)
+	f := NewFake(reminder.SMS, nil)
 	f.FailNext(1)
-	m := Message{IdempotencyKey: "k1", Channel: nudge.SMS, UserID: "u1"}
+	m := Message{IdempotencyKey: "k1", Channel: reminder.SMS, UserID: "u1"}
 	if err := f.Send(context.Background(), m); !errors.Is(err, ErrTransient) {
 		t.Fatalf("first send: %v", err)
 	}

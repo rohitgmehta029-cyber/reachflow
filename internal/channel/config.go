@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/nudge"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/reminder"
 )
 
 // FromEnv builds a Router from environment variables. Each channel uses its
@@ -43,7 +43,7 @@ func FromEnv(getenv func(string) string, log *slog.Logger) (Router, error) {
 }
 
 type provider struct {
-	channel  nudge.Channel
+	channel  reminder.Channel
 	name     string
 	required []string
 	build    func(func(string) string) Sender
@@ -52,19 +52,19 @@ type provider struct {
 // providers is the one place to register an adapter. To add one, write a
 // type with a Send method and add an entry here.
 var providers = []provider{
-	{nudge.Email, "sendgrid", []string{"SENDGRID_API_KEY", "SENDGRID_FROM_EMAIL"},
+	{reminder.Email, "sendgrid", []string{"SENDGRID_API_KEY", "SENDGRID_FROM_EMAIL"},
 		func(g func(string) string) Sender {
 			return &SendGrid{APIKey: g("SENDGRID_API_KEY"), FromEmail: g("SENDGRID_FROM_EMAIL"), FromName: g("SENDGRID_FROM_NAME")}
 		}},
-	{nudge.SMS, "twilio", []string{"TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER"},
+	{reminder.SMS, "twilio", []string{"TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER"},
 		func(g func(string) string) Sender {
 			return &TwilioSMS{AccountSID: g("TWILIO_ACCOUNT_SID"), AuthToken: g("TWILIO_AUTH_TOKEN"), From: g("TWILIO_FROM_NUMBER")}
 		}},
-	{nudge.WhatsApp, "interakt", []string{"INTERAKT_API_KEY", "INTERAKT_TEMPLATE_NAME"},
+	{reminder.WhatsApp, "interakt", []string{"INTERAKT_API_KEY", "INTERAKT_TEMPLATE_NAME"},
 		func(g func(string) string) Sender {
 			return &Interakt{APIKey: g("INTERAKT_API_KEY"), Template: g("INTERAKT_TEMPLATE_NAME"), Language: g("INTERAKT_TEMPLATE_LANG")}
 		}},
-	{nudge.Voice, "voice-webhook", []string{"VOICE_WEBHOOK_URL"},
+	{reminder.Voice, "voice-webhook", []string{"VOICE_WEBHOOK_URL"},
 		func(g func(string) string) Sender {
 			return &VoiceWebhook{URL: g("VOICE_WEBHOOK_URL"), APIKey: g("VOICE_API_KEY"), AgentID: g("VOICE_AGENT_ID")}
 		}},

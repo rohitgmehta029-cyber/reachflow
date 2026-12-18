@@ -1,4 +1,4 @@
-// Package channel delivers a rendered nudge over email, SMS or WhatsApp.
+// Package channel delivers a rendered reminder over email, SMS or WhatsApp.
 //
 // The senders here are fakes: they log, record what they sent and can be told
 // to fail, which is all the orchestrator needs to show retries and fallback.
@@ -12,16 +12,16 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/nudge"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/reminder"
 )
 
-// Message is one nudge ready to send.
+// Message is one reminder ready to send.
 type Message struct {
-	IdempotencyKey string        `json:"idempotency_key"`
-	UserID         string        `json:"user_id"`
-	Channel        nudge.Channel `json:"channel"`
-	To             string        `json:"to"`
-	Body           string        `json:"body"`
+	IdempotencyKey string           `json:"idempotency_key"`
+	UserID         string           `json:"user_id"`
+	Channel        reminder.Channel `json:"channel"`
+	To             string           `json:"to"`
+	Body           string           `json:"body"`
 }
 
 // Sender delivers a message. Implementations must treat a repeated
@@ -40,7 +40,7 @@ var ErrPermanent = errors.New("permanent delivery failure")
 
 // Fake is an in-memory sender with optional scripted failures.
 type Fake struct {
-	Channel nudge.Channel
+	Channel reminder.Channel
 	Log     *slog.Logger
 
 	mu        sync.Mutex
@@ -52,7 +52,7 @@ type Fake struct {
 }
 
 // NewFake returns a fake sender for ch.
-func NewFake(ch nudge.Channel, log *slog.Logger) *Fake {
+func NewFake(ch reminder.Channel, log *slog.Logger) *Fake {
 	if log == nil {
 		log = slog.Default()
 	}
@@ -99,7 +99,7 @@ func (f *Fake) Send(_ context.Context, m Message) error {
 		return fmt.Errorf("%s: %w", f.Channel, ErrTransient)
 	}
 	f.sent[m.IdempotencyKey] = m
-	f.Log.Info("nudge sent", "channel", f.Channel, "user", m.UserID, "to", m.To, "key", m.IdempotencyKey)
+	f.Log.Info("reminder sent", "channel", f.Channel, "user", m.UserID, "to", m.To, "key", m.IdempotencyKey)
 	return nil
 }
 
@@ -122,7 +122,7 @@ func (f *Fake) Attempts() int {
 }
 
 // Router picks the sender for a message's channel.
-type Router map[nudge.Channel]Sender
+type Router map[reminder.Channel]Sender
 
 // Send routes m to the sender for its channel.
 func (r Router) Send(ctx context.Context, m Message) error {
@@ -134,12 +134,12 @@ func (r Router) Send(ctx context.Context, m Message) error {
 }
 
 // FakeRouter builds a router of fake senders for every channel.
-func FakeRouter(log *slog.Logger) (Router, map[nudge.Channel]*Fake) {
-	fakes := map[nudge.Channel]*Fake{
-		nudge.Email:    NewFake(nudge.Email, log),
-		nudge.SMS:      NewFake(nudge.SMS, log),
-		nudge.WhatsApp: NewFake(nudge.WhatsApp, log),
-		nudge.Voice:    NewFake(nudge.Voice, log),
+func FakeRouter(log *slog.Logger) (Router, map[reminder.Channel]*Fake) {
+	fakes := map[reminder.Channel]*Fake{
+		reminder.Email:    NewFake(reminder.Email, log),
+		reminder.SMS:      NewFake(reminder.SMS, log),
+		reminder.WhatsApp: NewFake(reminder.WhatsApp, log),
+		reminder.Voice:    NewFake(reminder.Voice, log),
 	}
 	r := Router{}
 	for ch, f := range fakes {

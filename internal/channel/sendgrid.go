@@ -33,8 +33,8 @@ func (s *SendGrid) Send(ctx context.Context, m Message) error {
 		"personalizations": []map[string]any{{
 			"to": []map[string]string{{"email": m.To}},
 			// custom_args travel with the message to SendGrid's event webhook,
-			// so delivery events can be matched back to this nudge.
-			"custom_args": map[string]string{"nudge_key": m.IdempotencyKey},
+			// so delivery events can be matched back to this reminder.
+			"custom_args": map[string]string{"reminder_key": m.IdempotencyKey},
 		}},
 		"from":    map[string]string{"email": s.FromEmail, "name": s.FromName},
 		"subject": subject,

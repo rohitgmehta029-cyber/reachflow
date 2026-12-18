@@ -16,7 +16,7 @@ import (
 //	VOICE_API_KEY       optional, sent as "Authorization: Bearer <key>"
 //	VOICE_AGENT_ID      optional, passed through as agent_id
 //
-// Body: {"to": "+1555...", "agent_id": "...", "script": "...", "metadata": {"nudge_key": "..."}}
+// Body: {"to": "+1555...", "agent_id": "...", "script": "...", "metadata": {"reminder_key": "..."}}
 type VoiceWebhook struct {
 	URL, APIKey, AgentID string
 	Client               *http.Client
@@ -28,7 +28,7 @@ func (v *VoiceWebhook) Send(ctx context.Context, m Message) error {
 		"to":       m.To,
 		"agent_id": v.AgentID,
 		"script":   m.Body,
-		"metadata": map[string]string{"nudge_key": m.IdempotencyKey, "user_id": m.UserID},
+		"metadata": map[string]string{"reminder_key": m.IdempotencyKey, "user_id": m.UserID},
 	})
 	req, _ := http.NewRequest(http.MethodPost, v.URL, bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")

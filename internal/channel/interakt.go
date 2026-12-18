@@ -10,7 +10,7 @@ import (
 
 // Interakt sends WhatsApp template messages through Interakt's public API.
 // WhatsApp only allows business-initiated messages from approved templates,
-// so the nudge text is passed as the template's first body variable.
+// so the reminder text is passed as the template's first body variable.
 //
 //	INTERAKT_API_KEY        required (the key from Interakt's developer settings)
 //	INTERAKT_TEMPLATE_NAME  required, an approved template with one body variable

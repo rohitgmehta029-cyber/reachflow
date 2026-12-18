@@ -1,0 +1,29 @@
+{
+  "default": {
+    "first_delay": "1h",
+    "interval": "24h",
+    "max_nudges": 4,
+    "max_send_attempts": 3,
+    "channels": ["whatsapp", "email", "sms"],
+    "quiet_start": 21,
+    "quiet_end": 9
+  },
+  "onboarding/verify_email": {
+    "first_delay": "15m",
+    "interval": "6h",
+    "max_nudges": 3,
+    "max_send_attempts": 3,
+    "channels": ["email", "whatsapp"],
+    "quiet_start": 22,
+    "quiet_end": 8
+  },
+  "checkout/payment_pending": {
+    "first_delay": "30m",
+    "interval": "4h",
+    "max_nudges": 3,
+    "max_send_attempts": 2,
+    "channels": ["whatsapp", "sms", "voice"],
+    "quiet_start": 21,
+    "quiet_end": 9
+  }
+}

@@ -1,4 +1,4 @@
-// Command worker runs the nudge workflow and activities against a Temporal
+// Command worker runs the reminder workflow and activities against a Temporal
 // server. Each channel uses a real provider when its keys are set in the
 // environment (see .env.example) and a logging mock otherwise.
 package main
@@ -10,8 +10,8 @@ import (
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/worker"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/channel"
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/workflow"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/channel"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/workflow"
 )
 
 func main() {
@@ -33,7 +33,7 @@ func main() {
 		os.Exit(1)
 	}
 	w := worker.New(c, workflow.TaskQueue, worker.Options{})
-	w.RegisterWorkflow(workflow.NudgeWorkflow)
+	w.RegisterWorkflow(workflow.ReminderWorkflow)
 	w.RegisterActivity(&workflow.Activities{Sender: router})
 
 	if err := w.Run(worker.InterruptCh()); err != nil {

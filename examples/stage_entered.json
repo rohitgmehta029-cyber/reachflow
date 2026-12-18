@@ -1,1 +1,0 @@
-{"id":"evt_001","type":"stage_entered","user_id":"u_42","journey":"onboarding","stage":"verify_email","occurred_at":"2026-03-02T10:00:00Z","time_zone":"Asia/Kolkata","priority":"high","contact":{"email":"user42@example.com","phone":"+15550100"}}

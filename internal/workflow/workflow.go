@@ -11,13 +11,13 @@ import (
 	_ "time/tzdata" // time zones must load the same way on every worker
 )
 
-// NudgeWorkflow waits for each nudge's slot, sends it on the next channel in
-// the rotation, and stops as soon as the stage-completed signal arrives.
+// ReminderWorkflow waits for each reminder's slot, sends it on the next channel in
+// the rotation, and stops as soon as the task-completed signal arrives.
 //
 // Determinism: all time comes from workflow.Now and timers, all I/O happens in
-// the SendNudge activity, and the schedule is computed by the pure functions
-// in package nudge.
-func NudgeWorkflow(ctx workflow.Context, req Request) (Status, error) {
+// the SendReminder activity, and the schedule is computed by the pure functions
+// in package reminder.
+func ReminderWorkflow(ctx workflow.Context, req Request) (Status, error) {
 	if err := req.Policy.Validate(); err != nil {
 		return Status{}, temporal.NewNonRetryableApplicationError("invalid policy", "InvalidPolicy", err)
 	}
@@ -33,7 +33,7 @@ func NudgeWorkflow(ctx workflow.Context, req Request) (Status, error) {
 	}
 
 	completed := false
-	done := workflow.GetSignalChannel(ctx, SignalStageCompleted)
+	done := workflow.GetSignalChannel(ctx, SignalTaskCompleted)
 
 	// waitUntil sleeps until t unless the completion signal arrives first.
 	waitUntil := func(t time.Time) {
@@ -62,7 +62,7 @@ func NudgeWorkflow(ctx workflow.Context, req Request) (Status, error) {
 	}
 
 	var prevSend time.Time
-	for i := 0; i < req.Policy.MaxNudges; i++ {
+	for i := 0; i < req.Policy.MaxReminders; i++ {
 		_, sendAt := req.Policy.Next(start, prevSend, i, loc)
 		prevSend = sendAt // planned time, so retries don't shift the schedule
 		waitUntil(sendAt)
@@ -89,18 +89,18 @@ func NudgeWorkflow(ctx workflow.Context, req Request) (Status, error) {
 			},
 			Priority: temporal.Priority{PriorityKey: req.Priority.Key()},
 		})
-		err := workflow.ExecuteActivity(actx, (*Activities).SendNudge, SendInput{
+		err := workflow.ExecuteActivity(actx, (*Activities).SendReminder, SendInput{
 			Request: req, Index: i, Channel: ch, To: to,
 		}).Get(ctx, nil)
 		if err != nil {
 			// Retries are exhausted for this channel. Record it and move on:
-			// the next nudge rotates to another channel, which is the fallback.
+			// the next reminder rotates to another channel, which is the fallback.
 			var cancelled *temporal.CanceledError
 			if errors.As(err, &cancelled) {
 				return status, err
 			}
 			attempt.Error = err.Error()
-			logger.Warn("nudge failed after retries", "index", i, "channel", ch, "error", err)
+			logger.Warn("reminder failed after retries", "index", i, "channel", ch, "error", err)
 		} else {
 			attempt.Sent = true
 			status.Sent++
@@ -117,7 +117,7 @@ func NudgeWorkflow(ctx workflow.Context, req Request) (Status, error) {
 	} else {
 		status.Outcome = OutcomeExhausted
 	}
-	logger.Info("nudge workflow finished", "outcome", status.Outcome, "sent", status.Sent)
+	logger.Info("reminder workflow finished", "outcome", status.Outcome, "sent", status.Sent)
 	return status, nil
 }
 

@@ -1,0 +1,7 @@
+# Render free plan: runs the demo API only (no Temporal or Kafka needed).
+services:
+  - type: web
+    name: event-nudge-orchestrator
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz

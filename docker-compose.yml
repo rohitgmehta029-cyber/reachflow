@@ -1,0 +1,53 @@
+# Full system on your machine: Temporal dev server, Redpanda (Kafka API),
+# the worker, the ingest service and the demo API.
+services:
+  temporal:
+    image: temporalio/temporal:latest
+    command: ["server", "start-dev", "--ip", "0.0.0.0"]
+    ports:
+      - "7233:7233"   # gRPC
+      - "8233:8233"   # Web UI: http://localhost:8233
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.4
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+    ports:
+      - "9092:9092"
+
+  worker:
+    build: .
+    entrypoint: ["/app/worker"]
+    env_file:
+      - path: .env        # your provider keys; optional
+        required: false
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+    depends_on: [temporal]
+    restart: on-failure
+
+  ingest:
+    build: .
+    entrypoint: ["/app/ingest"]
+    env_file:
+      - path: .env        # your provider keys; optional
+        required: false
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      KAFKA_BROKERS: redpanda:9092
+      KAFKA_TOPIC: stage-events
+      POLICIES_FILE: /app/config/policies.json
+    ports:
+      - "8081:8081"
+    depends_on: [temporal, redpanda]
+    restart: on-failure
+
+  demo:
+    build: .
+    ports:
+      - "8080:8080"

@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/demo"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/demo"
 )
 
 func main() {
@@ -21,7 +21,7 @@ func main() {
 	if p := os.Getenv("PORT"); p != "" {
 		addr = ":" + p
 	}
-	s := &demo.Server{Now: time.Now, Source: "https://github.com/rohitgmehta029-cyber/event-nudge-orchestrator"}
+	s := &demo.Server{Now: time.Now, Source: "https://github.com/rohitgmehta029-cyber/reachflow"}
 	srv := &http.Server{Addr: addr, Handler: s.Handler(), ReadHeaderTimeout: 5 * time.Second}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

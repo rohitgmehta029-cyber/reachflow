@@ -1,5 +1,5 @@
 #!/bin/sh
-# Publish an example event to the stage-events topic in the compose stack.
-# Usage: scripts/produce.sh examples/stage_entered.json
+# Publish an example event to the task-events topic in the compose stack.
+# Usage: scripts/produce.sh examples/task_assigned.json
 set -eu
-docker compose exec -T redpanda rpk topic produce stage-events < "$1"
+docker compose exec -T redpanda rpk topic produce task-events < "$1"

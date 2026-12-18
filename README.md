@@ -5,11 +5,11 @@
 ![Temporal](https://img.shields.io/badge/Temporal-workflows-141414)
 ![Kafka](https://img.shields.io/badge/Kafka-events-231F20?logo=apachekafka&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Live demo](https://img.shields.io/badge/live%20demo-Render-46E3B7?logo=render&logoColor=white)](https://reachflow.onrender.com)
+[![Live demo](https://img.shields.io/badge/live%20demo-Render-46E3B7?logo=render&logoColor=white)](https://reachflow-zg86.onrender.com)
 
 **Event-driven reminders that stop the moment they're no longer needed.** A Kafka event starts a Temporal workflow that reminds a user over WhatsApp, email, SMS or an AI phone call until they finish the step.
 
-**Live demo:** [reachflow.onrender.com](https://reachflow.onrender.com) (free instance: the first request after a quiet spell can take about 50 seconds)
+**Live demo:** [reachflow-zg86.onrender.com](https://reachflow-zg86.onrender.com) (free instance: the first request after a quiet spell can take about 50 seconds)
 
 ![Demo: tests, a full workflow run and the demo API](docs/demo.gif)
 
@@ -200,9 +200,9 @@ Map the provider's errors with the shared helper in `httpsend.go`: 429 and 5xx r
 
 ## Live demo
 
-Live at **[reachflow.onrender.com](https://reachflow.onrender.com)**. Render's free plan can't run a Temporal server or Kafka, so the hosted instance runs `cmd/demo` only. It serves the same scheduling rules the workflow uses, so you can see when each reminder would go out and on which channel:
+Live at **[reachflow-zg86.onrender.com](https://reachflow-zg86.onrender.com)**. Render's free plan can't run a Temporal server or Kafka, so the hosted instance runs `cmd/demo` only. It serves the same scheduling rules the workflow uses, so you can see when each reminder would go out and on which channel:
 
-- [`GET /v1/plan?time_zone=America/New_York&entered_at=2026-03-02T20:30:00-05:00`](https://reachflow.onrender.com/v1/plan?time_zone=America/New_York&entered_at=2026-03-02T20:30:00-05:00) shows the first reminder moved from 21:30 to 09:00 the next morning.
+- [`GET /v1/plan?time_zone=America/New_York&entered_at=2026-03-02T20:30:00-05:00`](https://reachflow-zg86.onrender.com/v1/plan?time_zone=America/New_York&entered_at=2026-03-02T20:30:00-05:00) shows the first reminder moved from 21:30 to 09:00 the next morning.
 - `POST /v1/plan` with your own policy.
 
 A test checks that the workflow's real send times match this plan, so the demo can't drift from the engine.

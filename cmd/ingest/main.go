@@ -1,5 +1,5 @@
-// Command ingest consumes stage events from Kafka (and an HTTP endpoint) and
-// starts or signals nudge workflows.
+// Command ingest consumes task events from Kafka (and an HTTP endpoint) and
+// starts or signals reminder workflows.
 package main
 
 import (
@@ -16,8 +16,8 @@ import (
 	"github.com/segmentio/kafka-go"
 	"go.temporal.io/sdk/client"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/ingest"
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/nudge"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/ingest"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/reminder"
 )
 
 func main() {
@@ -38,7 +38,7 @@ func main() {
 
 	h := &ingest.Handler{Orch: &ingest.Temporal{Client: c}}
 	if path := env("POLICIES_FILE", "config/policies.json"); path != "" {
-		policies, err := nudge.LoadPolicies(path)
+		policies, err := reminder.LoadPolicies(path)
 		if err != nil {
 			log.Error("load policies", "path", path, "error", err)
 			os.Exit(1)
@@ -61,8 +61,8 @@ func main() {
 	if brokers := os.Getenv("KAFKA_BROKERS"); brokers != "" {
 		reader := kafka.NewReader(kafka.ReaderConfig{
 			Brokers: strings.Split(brokers, ","),
-			Topic:   env("KAFKA_TOPIC", "stage-events"),
-			GroupID: env("KAFKA_GROUP", "nudge-ingest"),
+			Topic:   env("KAFKA_TOPIC", "task-events"),
+			GroupID: env("KAFKA_GROUP", "reminder-ingest"),
 		})
 		defer reader.Close()
 		consumer := &ingest.Consumer{Reader: reader, Handler: h, Log: log}

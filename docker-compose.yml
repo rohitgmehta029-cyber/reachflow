@@ -40,7 +40,7 @@ services:
     environment:
       TEMPORAL_ADDRESS: temporal:7233
       KAFKA_BROKERS: redpanda:9092
-      KAFKA_TOPIC: stage-events
+      KAFKA_TOPIC: task-events
       POLICIES_FILE: /app/config/policies.json
     ports:
       - "8081:8081"

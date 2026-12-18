@@ -1,4 +1,4 @@
-module github.com/rohitgmehta029-cyber/event-nudge-orchestrator
+module github.com/rohitgmehta029-cyber/reachflow
 
 go 1.26.0
 

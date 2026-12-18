@@ -23,4 +23,4 @@ down:
 	docker compose down
 
 docker:
-	docker build -t event-nudge-orchestrator .
+	docker build -t reachflow .

@@ -1,22 +1,40 @@
 # event-nudge-orchestrator
 
-Event-driven reminders that stop the moment they're no longer needed.
+[![CI](https://github.com/rohitgmehta029-cyber/event-nudge-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/rohitgmehta029-cyber/event-nudge-orchestrator/actions/workflows/ci.yml)
+![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
+![Temporal](https://img.shields.io/badge/Temporal-workflows-141414)
+![Kafka](https://img.shields.io/badge/Kafka-events-231F20?logo=apachekafka&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Live demo](https://img.shields.io/badge/live%20demo-Render-46E3B7?logo=render&logoColor=white)](https://event-nudge-orchestrator.onrender.com)
 
-When a user enters a step of a journey (verify an email, upload a document, finish a payment), a Kafka event starts a Temporal workflow that nudges them over WhatsApp, email, SMS or an AI phone call until they finish the step or a cap is reached. Nudges respect the user's quiet hours, delivery retries are capped with backoff, a failed channel falls back to the next one, and urgent journeys are scheduled ahead of the rest.
+**Event-driven reminders that stop the moment they're no longer needed.** A Kafka event starts a Temporal workflow that nudges a user over WhatsApp, email, SMS or an AI phone call until they finish the step.
 
-Bring your own accounts: plug in Interakt (WhatsApp), SendGrid (email), Twilio (SMS) and any AI calling provider by setting environment variables. With no keys it runs on mock senders, so you can try everything first.
-
-## See it run
+**Live demo:** [event-nudge-orchestrator.onrender.com](https://event-nudge-orchestrator.onrender.com) (free instance: the first request after a quiet spell can take about 50 seconds)
 
 ![Demo: tests, a full workflow run and the demo API](docs/demo.gif)
 
-The recording ([MP4 version](docs/demo.mp4)) shows three things, all from real output:
+<sub>Real output, nothing staged. [MP4 version](docs/demo.mp4) · [Text walkthrough](docs/demo.md)</sub>
+
+## Features
+
+- **Multi-channel nudges**: WhatsApp (Interakt), email (SendGrid), SMS (Twilio) and AI voice calls through any webhook-based provider.
+- **Bring your own accounts**: switch a channel on by adding its keys to `.env`. With no keys, it runs on mock senders so you can try everything first.
+- **Quiet hours in the user's time zone**: nudges are moved, not dropped, and spaced so they never pile up at 9 AM.
+- **Stops on completion**: a `stage-completed` event cancels the pending timer at once.
+- **Safe retries**: exponential backoff with a cap per nudge, provider 4xx treated as permanent, idempotency keys so a retry never sends twice.
+- **Channel fallback and priority**: a channel that keeps failing hands over to the next one, and urgent journeys run ahead of bulk ones.
+- **Per-journey rules in one file**: `config/policies.json` sets delays, caps, channels and quiet hours for each journey step.
+- **Tested end to end**: Temporal's in-memory test suite covers the full workflow, plus HTTP-level tests for every provider adapter.
+
+## How it works
+
+When a user enters a step of a journey (verify an email, upload a document, finish a payment), your product publishes a `stage_entered` event. A Temporal workflow then waits, nudges, retries and rotates channels until the user finishes the step or the cap is reached. When they finish, a `stage_completed` event stops it.
+
+The recording above shows three things, all from real output:
 
 1. `make test`: every package passes, using Temporal's in-memory test environment.
-2. `make simulate`: the real workflow, end to end, with a fast-forwarded clock. WhatsApp blips twice and succeeds on the third try, SMS rejects the number so it isn't retried, the overnight nudge waits for 09:00, and the user completing the payment cancels the last call.
+2. `make simulate`: the real workflow, end to end, with a fast-forwarded clock. WhatsApp fails twice and succeeds on the third try, SMS rejects the number so it isn't retried, the overnight nudge waits for 09:00, and the user completing the payment cancels the last call.
 3. The demo API working out when each nudge would go out for a user in New York.
-
-Text version in [docs/demo.md](docs/demo.md).
 
 ## Why a workflow engine
 
@@ -80,7 +98,7 @@ internal/channel   Sender interface, provider adapters, env config, mocks
 internal/demo      demo HTTP server
 ```
 
-## Run it
+## Quick start
 
 Tests, which use Temporal's in-memory test environment and need nothing running:
 
@@ -180,11 +198,11 @@ func (p *MyProvider) Send(ctx context.Context, m channel.Message) error {
 
 Map the provider's errors with the shared helper in `httpsend.go`: 429 and 5xx retry, other 4xx don't. Use `m.IdempotencyKey` wherever the provider accepts one.
 
-## Hosted demo
+## Live demo
 
-Render's free plan can't run a Temporal server or Kafka, so the hosted instance runs `cmd/demo` only. It serves the same scheduling rules the workflow uses, so you can see when each nudge would go out and on which channel:
+Live at **[event-nudge-orchestrator.onrender.com](https://event-nudge-orchestrator.onrender.com)**. Render's free plan can't run a Temporal server or Kafka, so the hosted instance runs `cmd/demo` only. It serves the same scheduling rules the workflow uses, so you can see when each nudge would go out and on which channel:
 
-- `GET /v1/plan?time_zone=America/New_York&entered_at=2026-03-02T20:30:00-05:00` shows the first nudge moved from 21:30 to 09:00 the next morning.
+- [`GET /v1/plan?time_zone=America/New_York&entered_at=2026-03-02T20:30:00-05:00`](https://event-nudge-orchestrator.onrender.com/v1/plan?time_zone=America/New_York&entered_at=2026-03-02T20:30:00-05:00) shows the first nudge moved from 21:30 to 09:00 the next morning.
 - `POST /v1/plan` with your own policy.
 
 A test checks that the workflow's real send times match this plan, so the demo can't drift from the engine.

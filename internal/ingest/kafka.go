@@ -9,7 +9,7 @@ import (
 	"github.com/segmentio/kafka-go"
 )
 
-// Consumer reads stage events from Kafka with at-least-once semantics: an
+// Consumer reads task events from Kafka with at-least-once semantics: an
 // offset is committed only after the event has been handled.
 type Consumer struct {
 	Reader  *kafka.Reader

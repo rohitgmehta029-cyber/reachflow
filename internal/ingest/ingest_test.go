@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/workflow"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/workflow"
 )
 
 type fakeOrch struct {
@@ -27,8 +27,8 @@ func (f *fakeOrch) Complete(_ context.Context, id string) error {
 	return f.err
 }
 
-const entered = `{"id":"e1","type":"stage_entered","user_id":"u1","journey":"onboarding",
- "stage":"verify_email","occurred_at":"2026-03-02T10:00:00Z","time_zone":"Asia/Kolkata",
+const entered = `{"id":"e1","type":"task_assigned","user_id":"u1","flow":"onboarding",
+ "task":"verify_email","occurred_at":"2026-03-02T10:00:00Z","time_zone":"Asia/Kolkata",
  "priority":"high","contact":{"email":"a@example.com"}}`
 
 func TestDecodeValidates(t *testing.T) {
@@ -37,9 +37,9 @@ func TestDecodeValidates(t *testing.T) {
 	}
 	for name, raw := range map[string]string{
 		"not json":     `{`,
-		"missing user": `{"type":"stage_entered","journey":"j","stage":"s"}`,
-		"bad type":     `{"type":"stage_left","user_id":"u","journey":"j","stage":"s"}`,
-		"bad tz":       `{"type":"stage_entered","user_id":"u","journey":"j","stage":"s","time_zone":"Nowhere/Land"}`,
+		"missing user": `{"type":"task_assigned","flow":"j","task":"s"}`,
+		"bad type":     `{"type":"task_cancelled","user_id":"u","flow":"j","task":"s"}`,
+		"bad tz":       `{"type":"task_assigned","user_id":"u","flow":"j","task":"s","time_zone":"Nowhere/Land"}`,
 	} {
 		if _, err := Decode([]byte(raw)); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: got %v, want ErrInvalid", name, err)
@@ -57,7 +57,7 @@ func TestEnteredAndCompletedShareWorkflowID(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	e.Type = StageCompleted
+	e.Type = TaskCompleted
 	if err := h.Handle(context.Background(), e); err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestEnteredAndCompletedShareWorkflowID(t *testing.T) {
 	if orch.completed[0] != orch.started[0].ID() {
 		t.Fatalf("completion %q does not match workflow %q", orch.completed[0], orch.started[0].ID())
 	}
-	if orch.started[0].Policy.MaxNudges == 0 {
+	if orch.started[0].Policy.MaxReminders == 0 {
 		t.Fatal("default policy should be applied")
 	}
 }

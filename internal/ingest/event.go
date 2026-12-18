@@ -1,4 +1,4 @@
-// Package ingest turns journey stage events into workflow starts and signals.
+// Package ingest turns flow task events into workflow starts and signals.
 // It is transport-agnostic: the Kafka consumer and the HTTP endpoint both
 // call Handler.Handle.
 package ingest
@@ -10,27 +10,27 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/nudge"
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/workflow"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/reminder"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/workflow"
 )
 
 // Event types.
 const (
-	StageEntered   = "stage_entered"
-	StageCompleted = "stage_completed"
+	TaskAssigned  = "task_assigned"
+	TaskCompleted = "task_completed"
 )
 
-// Event is the message on the stage-events topic.
+// Event is the message on the task-events topic.
 type Event struct {
-	ID         string           `json:"id"`
-	Type       string           `json:"type"`
-	UserID     string           `json:"user_id"`
-	Journey    string           `json:"journey"`
-	Stage      string           `json:"stage"`
-	OccurredAt time.Time        `json:"occurred_at"`
-	TimeZone   string           `json:"time_zone,omitempty"`
-	Priority   nudge.Priority   `json:"priority,omitempty"`
-	Contact    workflow.Contact `json:"contact,omitempty"`
+	ID         string            `json:"id"`
+	Type       string            `json:"type"`
+	UserID     string            `json:"user_id"`
+	Flow       string            `json:"flow"`
+	Task       string            `json:"task"`
+	OccurredAt time.Time         `json:"occurred_at"`
+	TimeZone   string            `json:"time_zone,omitempty"`
+	Priority   reminder.Priority `json:"priority,omitempty"`
+	Contact    workflow.Contact  `json:"contact,omitempty"`
 }
 
 // ErrInvalid marks an event that will never succeed. Consumers should log it
@@ -43,11 +43,11 @@ func Decode(b []byte) (Event, error) {
 	if err := json.Unmarshal(b, &e); err != nil {
 		return e, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
-	if e.UserID == "" || e.Journey == "" || e.Stage == "" {
-		return e, fmt.Errorf("%w: user_id, journey and stage are required", ErrInvalid)
+	if e.UserID == "" || e.Flow == "" || e.Task == "" {
+		return e, fmt.Errorf("%w: user_id, flow and task are required", ErrInvalid)
 	}
 	switch e.Type {
-	case StageEntered, StageCompleted:
+	case TaskAssigned, TaskCompleted:
 	default:
 		return e, fmt.Errorf("%w: unknown type %q", ErrInvalid, e.Type)
 	}
@@ -65,16 +65,16 @@ type Orchestrator interface {
 	// Start starts the workflow, or does nothing if one with the same ID is
 	// already running.
 	Start(ctx context.Context, req workflow.Request) error
-	// Complete signals the stage's workflow. A missing workflow is not an
-	// error: the user may have finished before any nudge was due.
+	// Complete signals the task's workflow. A missing workflow is not an
+	// error: the user may have finished before any reminder was due.
 	Complete(ctx context.Context, workflowID string) error
 }
 
 // Handler maps events to orchestrator calls.
 type Handler struct {
 	Orch Orchestrator
-	// PolicyFor picks the policy for a journey stage. Nil means the default.
-	PolicyFor func(journey, stage string) nudge.Policy
+	// PolicyFor picks the policy for a flow task. Nil means the default.
+	PolicyFor func(flow, task string) reminder.Policy
 }
 
 // Handle processes one event. It is safe to call more than once with the same
@@ -82,21 +82,21 @@ type Handler struct {
 func (h *Handler) Handle(ctx context.Context, e Event) error {
 	req := workflow.Request{
 		UserID:    e.UserID,
-		Journey:   e.Journey,
-		Stage:     e.Stage,
+		Flow:      e.Flow,
+		Task:      e.Task,
 		EnteredAt: e.OccurredAt,
 		TimeZone:  e.TimeZone,
 		Priority:  e.Priority,
 		Contact:   e.Contact,
 	}
 	switch e.Type {
-	case StageEntered:
-		req.Policy = nudge.DefaultPolicy()
+	case TaskAssigned:
+		req.Policy = reminder.DefaultPolicy()
 		if h.PolicyFor != nil {
-			req.Policy = h.PolicyFor(e.Journey, e.Stage)
+			req.Policy = h.PolicyFor(e.Flow, e.Task)
 		}
 		return h.Orch.Start(ctx, req)
-	case StageCompleted:
+	case TaskCompleted:
 		return h.Orch.Complete(ctx, req.ID())
 	}
 	return fmt.Errorf("%w: unknown type %q", ErrInvalid, e.Type)

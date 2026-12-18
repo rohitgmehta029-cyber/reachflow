@@ -9,7 +9,7 @@ import (
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/temporal"
 
-	"github.com/rohitgmehta029-cyber/event-nudge-orchestrator/internal/workflow"
+	"github.com/rohitgmehta029-cyber/reachflow/internal/workflow"
 )
 
 // Temporal implements Orchestrator with a Temporal client.
@@ -24,13 +24,13 @@ func (t *Temporal) Start(ctx context.Context, req workflow.Request) error {
 		TaskQueue:                workflow.TaskQueue,
 		WorkflowIDConflictPolicy: enumspb.WORKFLOW_ID_CONFLICT_POLICY_USE_EXISTING,
 		Priority:                 temporal.Priority{PriorityKey: req.Priority.Key()},
-	}, workflow.NudgeWorkflow, req)
+	}, workflow.ReminderWorkflow, req)
 	return err
 }
 
 // Complete implements Orchestrator.
 func (t *Temporal) Complete(ctx context.Context, workflowID string) error {
-	err := t.Client.SignalWorkflow(ctx, workflowID, "", workflow.SignalStageCompleted, nil)
+	err := t.Client.SignalWorkflow(ctx, workflowID, "", workflow.SignalTaskCompleted, nil)
 	var notFound *serviceerror.NotFound
 	if errors.As(err, &notFound) {
 		return nil
